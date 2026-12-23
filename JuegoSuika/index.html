@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dudu y Bubu Game</title>
+  <style>
+    :root {
+      --bg1: #0b1026;
+      --bg2: #1b1745;
+      --accent-green: #38e29d;
+      --accent-purple: #a78bfa;
+      --accent-blue: #38bdf8;
+      --card: rgba(17, 24, 54, 0.78);
+      --border: rgba(167, 139, 250, 0.35);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.22), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(167, 139, 250, 0.28), transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(56, 226, 157, 0.2), transparent 45%),
+        linear-gradient(160deg, var(--bg1), var(--bg2));
+    }
+
+    .app {
+      width: 100%;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 8px 8px calc(64px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    header {
+      text-align: center;
+      line-height: 1.1;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: clamp(1.15rem, 4.8vw, 1.45rem);
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      background: linear-gradient(90deg, var(--accent-green), var(--accent-blue), var(--accent-purple));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: clamp(0.78rem, 3.2vw, 0.9rem);
+      color: #c4b5fd;
+      font-weight: 600;
+    }
+
+    .hud {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .scores {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .stat { display: flex; flex-direction: column; }
+
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+    }
+
+    .stat-label.points { color: var(--accent-green); }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .next-wrap { display: flex; align-items: center; gap: 6px; }
+    .next-label { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+
+    #nextCanvas {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(56, 226, 157, 0.45);
+    }
+
+    .board-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 18px;
+      padding: 3px;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.55), rgba(167, 139, 250, 0.55), rgba(56, 226, 157, 0.55));
+      transition: box-shadow 0.25s ease;
+    }
+
+    .board-wrap.combo-glow {
+      box-shadow: 0 0 22px rgba(56, 226, 157, 0.65), 0 0 40px rgba(167, 139, 250, 0.45);
+    }
+
+    canvas#game {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 15px;
+      background: #0d142d;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .controls {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 9px 14px;
+      min-height: 42px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      border: none;
+      color: #062118;
+    }
+
+    .toast {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 226, 157, 0.5);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      z-index: 5;
+    }
+
+    .toast.show { opacity: 1; }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 10, 24, 0.82);
+      backdrop-filter: blur(7px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+    }
+
+    .overlay.active { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 340px;
+      background: linear-gradient(160deg, #111938, #1e184b);
+      border: 1px solid rgba(167, 139, 250, 0.55);
+      border-radius: 22px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal h2 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      background: linear-gradient(90deg, var(--accent-green), var(--accent-blue), var(--accent-purple));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .modal .subtitle {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #f8fafc;
+      margin: 4px 0 8px;
+    }
+
+    .modal p { margin: 6px 0 16px; color: var(--muted); font-size: 0.93rem; line-height: 1.4; }
+    .modal .big-score { font-size: 2rem; font-weight: 800; color: #fff; margin: 4px 0 2px; }
+    .modal .best-note { font-size: 0.85rem; color: var(--accent-green); margin-bottom: 16px; font-weight: 600; }
+    .modal-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .menu-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Feliz Cumpleaños</h1>
+      <p>Dudu y Bubu Game</p>
+    </header>
+
+    <div class="hud">
+      <div class="scores">
+        <div class="stat">
+          <span class="stat-label points">Puntos</span>
+          <span class="stat-value" id="scoreEl">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Mejor puntaje</span>
+          <span class="stat-value" id="bestEl">0</span>
+        </div>
+      </div>
+      <div class="next-wrap">
+        <span class="next-label">Siguiente</span>
+        <canvas id="nextCanvas" width="72" height="72"></canvas>
+      </div>
+    </div>
+
+    <div class="board-wrap" id="boardWrap">
+      <div class="toast" id="toast">Toca para soltar • Nivel 17 es la meta</div>
+      <canvas id="game"></canvas>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="menuBtn" type="button">☰ Menú</button>
+      <button class="btn" id="soundBtn" type="button">🔊 Sonido</button>
+      <button class="btn" id="restartBtn" type="button">↻ Reiniciar</button>
+    </div>
+  </div>
+
+  <!-- Bienvenida emergente -->
+  <div class="overlay active" id="welcomeOverlay">
+    <div class="modal">
+      <h2>Feliz Cumpleaños</h2>
+      <div class="subtitle">Dudu y Bubu Game</div>
+      <p>Fusiona las 17 fotos hasta llegar a la meta. ¡Toca para activar el sonido y empezar!</p>
+      <div class="modal-actions">
+        <button class="btn primary" id="startPlayBtn" type="button">¡Empezar a jugar!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menú del juego -->
+  <div class="overlay" id="menuOverlay">
+    <div class="modal">
+      <h2>Menú del juego</h2>
+      <p>Fusiona las fotos iguales hasta descubrir la número 17. ¡Cuidado con la línea punteada!</p>
+      <div class="menu-grid">
+        <button class="btn primary" id="resumeBtn" type="button">Seguir jugando</button>
+        <button class="btn" id="menuSoundBtn" type="button">🔊 Sonido activado</button>
+        <button class="btn" id="menuRestartBtn" type="button">Reiniciar partida</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logro Nivel 17 -->
+  <div class="overlay" id="winOverlay">
+    <div class="modal">
+      <h2>¡Logro Nivel 17!</h2>
+      <p>¡Lo lograste, Dudu! Desbloqueaste la foto máxima en Dudu y Bubu Game.</p>
+      <div class="big-score" id="winScoreEl">0</div>
+      <div class="best-note">¡Sigue sumando por el récord!</div>
+      <div class="modal-actions">
+        <button class="btn primary" id="continueBtn" type="button">Seguir por récord</button>
+        <button class="btn" id="winRestartBtn" type="button">Reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over -->
+  <div class="overlay" id="gameOverOverlay">
+    <div class="modal">
+      <h2>Juego terminado</h2>
+      <p>¡Buena partida, Dudu! ¿Listo para superar tu récord?</p>
+      <div class="big-score" id="finalScoreEl">0</div>
+      <div class="best-note" id="finalBestEl">Mejor puntaje: 0</div>
+      <div class="modal-actions">
+        <button class="btn primary" id="playAgainBtn" type="button">Jugar de nuevo</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script>
+  <script>
+    function startGame() {
+      if (!window.Matter) {
+        const toast = document.getElementById("toast");
+        toast.textContent = "Conéctate a internet para cargar la física";
+        toast.classList.add("show");
+        return;
+      }
+
+      const { Engine, World, Bodies, Body, Events } = Matter;
+
+      const LEVEL_RADII = [
+        18, 22, 26, 31, 36, 41, 47, 53, 59,
+        66, 73, 80, 88, 96, 104, 112, 122
+      ];
+      const LEVEL_COLORS = [
+        "#38bdf8", "#818cf8", "#a78bfa", "#c084fc", "#f472b6", "#fb7185",
+        "#f97316", "#facc15", "#a3e635", "#4ade80", "#34d399", "#2dd4bf",
+        "#22d3ee", "#60a5fa", "#8b5cf6", "#e879f9", "#38e29d"
+      ];
+      const LEVEL_SCORES = [
+        10, 20, 40, 80, 140, 220, 320, 460, 640,
+        900, 1250, 1700, 2250, 2900, 3700, 4700, 6000
+      ];
+
+      const DROP_COOLDOWN = 280;
+      const GRAVITY_Y = 1.38;
+      const DANGER_TIME_LIMIT = 950;
+      const POP_INTERVAL = 72;
+      const BEST_KEY = "dudu_bubu_best_v1";
+
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+      const nextCanvas = document.getElementById("nextCanvas");
+      const nextCtx = nextCanvas.getContext("2d");
+      const boardWrap = document.getElementById("boardWrap");
+      const scoreEl = document.getElementById("scoreEl");
+      const bestEl = document.getElementById("bestEl");
+      const toastEl = document.getElementById("toast");
+
+      const welcomeOverlay = document.getElementById("welcomeOverlay");
+      const menuOverlay = document.getElementById("menuOverlay");
+      const winOverlay = document.getElementById("winOverlay");
+      const gameOverOverlay = document.getElementById("gameOverOverlay");
+      const winScoreEl = document.getElementById("winScoreEl");
+      const finalScoreEl = document.getElementById("finalScoreEl");
+      const finalBestEl = document.getElementById("finalBestEl");
+      const soundBtn = document.getElementById("soundBtn");
+      const menuSoundBtn = document.getElementById("menuSoundBtn");
+
+      let width = 360, height = 560, dangerY = 92;
+      let dpr = Math.min(window.devicePixelRatio || 1, 3);
+      let engine, world, walls = [];
+      let score = 0;
+      let bestScore = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0;
+      let currentLevel = 0, nextLevel = 1, aimX = 180;
+      let canDrop = true, paused = true, gameOver = false, exploding = false, unlocked17 = false;
+      let dangerStart = null, lastTime = 0;
+      let mergeQueue = [], popQueue = [], lastPopTime = 0, particles = [], floaters = [];
+      let comboCount = 0, lastMergeTime = 0, comboTimer = null;
+
+      let audioCtx = null, muted = false;
+
+      function unlockAudio() {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) audioCtx = new AudioContext();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      }
+
+      function playTone(freqStart, freqEnd, duration, type = "sine", vol = 0.14, delay = 0) {
+        if (muted || !audioCtx) return;
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        if (freqEnd !== freqStart) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      function soundWelcome() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((f, i) => {
+          playTone(f, f * 1.005, 0.34, "sine", 0.085, i * 0.11);
+          playTone(f * 1.5, f * 1.5, 0.18, "triangle", 0.025, i * 0.11 + 0.03);
+        });
+      }
+
+      function soundDrop() { playTone(220, 150, 0.06, "triangle", 0.06); }
+
+      function soundMerge(level) {
+        if (muted || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5];
+        const comboIndex = Math.min(Math.max(comboCount - 1, 0), scale.length - 1);
+        const note = scale[(level + comboIndex) % scale.length];
+
+        const bloopOsc = audioCtx.createOscillator();
+        const bloopGain = audioCtx.createGain();
+        bloopOsc.type = "sine";
+        bloopOsc.frequency.setValueAtTime(note * 0.55, now);
+        bloopOsc.frequency.exponentialRampToValueAtTime(note * 1.15, now + 0.065);
+        bloopGain.gain.setValueAtTime(0.0001, now);
+        bloopGain.gain.linearRampToValueAtTime(0.14, now + 0.012);
+        bloopGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        bloopOsc.connect(bloopGain);
+        bloopGain.connect(audioCtx.destination);
+        bloopOsc.start(now);
+        bloopOsc.stop(now + 0.16);
+
+        const bellOsc = audioCtx.createOscillator();
+        const bellGain = audioCtx.createGain();
+        bellOsc.type = "triangle";
+        bellOsc.frequency.setValueAtTime(note * 2, now + 0.02);
+        bellOsc.frequency.exponentialRampToValueAtTime(note * 2.01, now + 0.22);
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(2400 + level * 140, now + 0.02);
+        bellGain.gain.setValueAtTime(0.0001, now + 0.02);
+        bellGain.gain.linearRampToValueAtTime(0.075, now + 0.035);
+        bellGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+        bellOsc.connect(filter);
+        filter.connect(bellGain);
+        bellGain.connect(audioCtx.destination);
+        bellOsc.start(now + 0.02);
+        bellOsc.stop(now + 0.26);
+
+        if (level >= 7) playTone(note * 3, note * 3.02, 0.12, "sine", 0.035, 0.05);
+      }
+
+      function soundWin17() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          playTone(f, f * 1.02, 0.28, "triangle", 0.14, i * 0.09);
+        });
+      }
+
+      function soundPop(index) {
+        playTone(Math.max(120, 340 - index * 8), Math.max(80, (340 - index * 8) * 0.6), 0.09, "sine", 0.1);
+      }
+
+      function soundGameOver() {
+        [392.0, 349.23, 329.63, 261.63].forEach((f, i) => {
+          playTone(f, f * 0.94, 0.24, "sine", 0.09, i * 0.13);
+        });
+      }
+
+      function toggleMute() {
+        muted = !muted;
+        soundBtn.textContent = muted ? "🔇 Silencio" : "🔊 Sonido";
+        menuSoundBtn.textContent = muted ? "🔇 Sonido silenciado" : "🔊 Sonido activado";
+      }
+
+      const images = [];
+      for (let i = 1; i <= 17; i++) {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = `${i}.jpg`;
+        images.push(img);
+      }
+
+      function randomDropLevel() {
+        const r = Math.random();
+        if (r < 0.10) return 0;
+        if (r < 0.24) return 1;
+        if (r < 0.45) return 2;
+        if (r < 0.67) return 3;
+        if (r < 0.86) return 4;
+        return 5;
+      }
+
+      function showToast(msg, ms = 2100) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastEl._t);
+        toastEl._t = setTimeout(() => toastEl.classList.remove("show"), ms);
+      }
+
+      function formatNum(n) { return n.toLocaleString("es-MX"); }
+
+      function updateHUD() {
+        scoreEl.textContent = formatNum(score);
+        if (score > bestScore && !exploding && !gameOver) {
+          bestScore = score;
+          localStorage.setItem(BEST_KEY, String(bestScore));
+        }
+        bestEl.textContent = formatNum(bestScore);
+        drawNextPreview();
+      }
+
+      function drawPhotoCircle(targetCtx, x, y, r, level, borderW = 2.5) {
+        const img = images[level];
+        const color = LEVEL_COLORS[level] || "#38bdf8";
+        targetCtx.save();
+        targetCtx.imageSmoothingEnabled = true;
+        targetCtx.imageSmoothingQuality = "high";
+        targetCtx.beginPath();
+        targetCtx.arc(x, y, r, 0, Math.PI * 2);
+        targetCtx.closePath();
+        targetCtx.clip();
+        if (img && img.complete && img.naturalWidth > 0) {
+          const side = Math.min(img.naturalWidth, img.naturalHeight);
+          targetCtx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, x - r, y - r, r * 2, r * 2);
+        } else {
+          targetCtx.fillStyle = color;
+          targetCtx.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        targetCtx.restore();
+        targetCtx.save();
+        targetCtx.beginPath();
+        targetCtx.arc(x, y, r - borderW / 2, 0, Math.PI * 2);
+        targetCtx.strokeStyle = color;
+        targetCtx.lineWidth = borderW;
+        targetCtx.stroke();
+        targetCtx.restore();
+      }
+
+      function drawNextPreview() {
+        const ndpr = Math.min(window.devicePixelRatio || 1, 3);
+        const size = 36;
+        nextCanvas.width = size * ndpr;
+        nextCanvas.height = size * ndpr;
+        nextCtx.setTransform(ndpr, 0, 0, ndpr, 0, 0);
+        nextCtx.clearRect(0, 0, size, size);
+        drawPhotoCircle(nextCtx, size / 2, size / 2, 15, nextLevel, 2);
+      }
+
+      function buildWalls() {
+        if (!world) return;
+        walls.forEach(w => World.remove(world, w));
+        const thick = 60;
+        walls = [
+          Bodies.rectangle(width / 2, height + thick / 2, width + thick * 2, thick, { isStatic: true, friction: 0.25 }),
+          Bodies.rectangle(-thick / 2, height / 2, thick, height * 2, { isStatic: true, friction: 0.08 }),
+          Bodies.rectangle(width + thick / 2, height / 2, thick, height * 2, { isStatic: true, friction: 0.08 })
+        ];
+        World.add(world, walls);
+      }
+
+      function getRadius(level) {
+        return Math.round(LEVEL_RADII[level] * Math.min(1.06, Math.max(0.76, width / 400)));
+      }
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        width = rect.width;
+        height = rect.height;
+        dpr = Math.min(window.devicePixelRatio || 1, 3);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        dangerY = Math.max(76, Math.min(108, Math.round(height * 0.165)));
+        aimX = Math.max(getRadius(currentLevel) + 2, Math.min(width - getRadius(currentLevel) - 2, aimX));
+        buildWalls();
+        drawNextPreview();
+      }
+
+      function spawnParticles(x, y, color, count = 12, speed = 3.6) {
+        for (let i = 0; i < count; i++) {
+          const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const v = speed * (0.45 + Math.random() * 0.8);
+          particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.8, r: 2.5 + Math.random() * 3.5, color, life: 1 });
+        }
+      }
+
+      function addFloater(x, y, text, color = "#38e29d") {
+        floaters.push({ x, y, text, color, life: 1 });
+      }
+
+      function createBall(x, y, level) {
+        const r = getRadius(level);
+        const body = Bodies.circle(x, y, r, {
+          restitution: 0.18, friction: 0.16, frictionAir: 0.008,
+          density: 0.0012 + level * 0.00018, label: "ball"
+        });
+        body.gameLevel = level;
+        body.radius = r;
+        body.spawnedAt = performance.now();
+        World.add(world, body);
+        return body;
+      }
+
+      function dropBall() {
+        if (!canDrop || paused || gameOver || exploding) return;
+        unlockAudio();
+        const r = getRadius(currentLevel);
+        const x = Math.max(r + 2, Math.min(width - r - 2, aimX));
+        createBall(x, Math.max(r + 6, dangerY - r - 18), currentLevel);
+        soundDrop();
+        canDrop = false;
+        currentLevel = nextLevel;
+        nextLevel = randomDropLevel();
+        updateHUD();
+        setTimeout(() => { if (!gameOver && !exploding) canDrop = true; }, DROP_COOLDOWN);
+      }
+
+      function resetGame(keepPaused = false) {
+        if (engine) { Events.off(engine); World.clear(world, false); }
+        engine = Engine.create();
+        engine.gravity.y = GRAVITY_Y;
+        world = engine.world;
+        score = 0;
+        currentLevel = randomDropLevel();
+        nextLevel = randomDropLevel();
+        aimX = width / 2;
+        canDrop = true; paused = keepPaused; gameOver = false; exploding = false; unlocked17 = false;
+        dangerStart = null; mergeQueue = []; popQueue = []; particles = []; floaters = []; comboCount = 0;
+        menuOverlay.classList.remove("active");
+        winOverlay.classList.remove("active");
+        gameOverOverlay.classList.remove("active");
+        boardWrap.classList.remove("combo-glow");
+        buildWalls();
+        Events.on(engine, "collisionStart", (evt) => {
+          if (exploding || gameOver) return;
+          for (const pair of evt.pairs) {
+            const a = pair.bodyA, b = pair.bodyB;
+            if (a.label === "ball" && b.label === "ball" && a.gameLevel === b.gameLevel && !a._merging && !b._merging) {
+              a._merging = true; b._merging = true;
+              mergeQueue.push([a, b]);
+            }
+          }
+        });
+        updateHUD();
+        showToast("Toca para soltar • Nivel 17 es la meta", 2200);
+      }
+
+      function processMerges() {
+        if (!mergeQueue.length) return;
+        const now = performance.now();
+        while (mergeQueue.length) {
+          const [a, b] = mergeQueue.shift();
+          const level = a.gameLevel;
+          const mx = (a.position.x + b.position.x) / 2, my = (a.position.y + b.position.y) / 2;
+          World.remove(world, a); World.remove(world, b);
+          comboCount = (now - lastMergeTime < 1400) ? comboCount + 1 : 1;
+          lastMergeTime = now;
+          if (comboCount >= 2) {
+            boardWrap.classList.add("combo-glow");
+            clearTimeout(comboTimer);
+            comboTimer = setTimeout(() => boardWrap.classList.remove("combo-glow"), 900);
+          }
+          const comboMult = comboCount >= 3 ? 1.5 : comboCount === 2 ? 1.2 : 1;
+          if (level >= 16) {
+            const pts = Math.round(10000 * comboMult);
+            score += pts; soundWin17();
+            spawnParticles(mx, my, "#38e29d", 28, 5.2);
+            addFloater(mx, my, `+${formatNum(pts)}`, "#facc15");
+            updateHUD(); continue;
+          }
+          const newLevel = level + 1;
+          const nb = createBall(mx, my, newLevel);
+          Body.setVelocity(nb, { x: (Math.random() - 0.5) * 1.2, y: -1.4 });
+          const pts = Math.round(LEVEL_SCORES[newLevel] * comboMult);
+          score += pts; soundMerge(newLevel);
+          spawnParticles(mx, my, LEVEL_COLORS[newLevel], 12, 3.8);
+          addFloater(mx, my, comboCount >= 2 ? `+${formatNum(pts)} x${comboCount}` : `+${formatNum(pts)}`, LEVEL_COLORS[newLevel]);
+          updateHUD();
+          if (newLevel === 16 && !unlocked17) {
+            unlocked17 = true; soundWin17(); paused = true;
+            winScoreEl.textContent = formatNum(score);
+            winOverlay.classList.add("active");
+          }
+        }
+      }
+
+      function triggerGameOverCascade() {
+        exploding = true; canDrop = false; dangerStart = null;
+        popQueue = world.bodies.filter(b => b.label === "ball").sort((a, b) => a.position.y - b.position.y);
+        lastPopTime = performance.now();
+      }
+
+      function stepCascade(now) {
+        if (!exploding) return;
+        if (popQueue.length && now - lastPopTime >= POP_INTERVAL) {
+          lastPopTime = now;
+          const b = popQueue.shift();
+          if (b) {
+            spawnParticles(b.position.x, b.position.y, LEVEL_COLORS[b.gameLevel] || "#38bdf8", 14, 4.2);
+            World.remove(world, b);
+            soundPop(popQueue.length);
+          }
+        }
+        if (!popQueue.length && !gameOver) {
+          gameOver = true; exploding = false; soundGameOver();
+          finalScoreEl.textContent = formatNum(score);
+          finalBestEl.textContent = `Mejor puntaje: ${formatNum(bestScore)}`;
+          gameOverOverlay.classList.add("active");
+        }
+      }
+
+      function checkDanger(now) {
+        if (exploding || gameOver || paused) return;
+        const over = world.bodies.some(b => b.label === "ball" && (now - b.spawnedAt >= 1100) && (b.position.y - b.radius < dangerY));
+        if (over) {
+          if (dangerStart === null) dangerStart = now;
+          else if (now - dangerStart >= DANGER_TIME_LIMIT) triggerGameOverCascade();
+        } else dangerStart = null;
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+        bgGrad.addColorStop(0, "#111a3d"); bgGrad.addColorStop(1, "#090e22");
+        ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, width, height);
+
+        ctx.save();
+        ctx.setLineDash([7, 7]);
+        ctx.lineWidth = dangerStart ? 2.5 : 1.6;
+        ctx.strokeStyle = dangerStart ? "rgba(251, 113, 133, 0.95)" : "rgba(203, 213, 225, 0.35)";
+        ctx.beginPath(); ctx.moveTo(0, dangerY); ctx.lineTo(width, dangerY); ctx.stroke();
+        ctx.restore();
+
+        if (!gameOver && !exploding) {
+          const r = getRadius(currentLevel);
+          const x = Math.max(r + 2, Math.min(width - r - 2, aimX));
+          const y = Math.max(r + 6, dangerY - r - 18);
+          ctx.save(); ctx.strokeStyle = "rgba(148, 163, 184, 0.25)"; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(x, y + r); ctx.lineTo(x, height); ctx.stroke(); ctx.restore();
+          drawPhotoCircle(ctx, x, y, r, currentLevel, 2.2);
+        }
+
+        for (const b of world.bodies) {
+          if (b.label !== "ball") continue;
+          ctx.save(); ctx.translate(b.position.x, b.position.y); ctx.rotate(b.angle);
+          drawPhotoCircle(ctx, 0, 0, b.radius, b.gameLevel, 2.4); ctx.restore();
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx; p.y += p.vy; p.vy += 0.14; p.life -= 0.032;
+          if (p.life <= 0) { particles.splice(i, 1); continue; }
+          ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+
+        for (let i = floaters.length - 1; i >= 0; i--) {
+          const f = floaters[i];
+          f.y -= 0.9; f.life -= 0.022;
+          if (f.life <= 0) { floaters.splice(i, 1); continue; }
+          ctx.save(); ctx.globalAlpha = Math.max(0, f.life); ctx.font = "800 17px system-ui, sans-serif";
+          ctx.textAlign = "center"; ctx.strokeStyle = "rgba(9, 14, 34, 0.85)"; ctx.lineWidth = 4;
+          ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y); ctx.restore();
+        }
+      }
+
+      function loop(now) {
+        if (!lastTime) lastTime = now;
+        const dt = Math.min(32, now - lastTime);
+        lastTime = now;
+        if (!paused && !gameOver) {
+          Engine.update(engine, dt);
+          if (!exploding) { processMerges(); checkDanger(now); }
+          else stepCascade(now);
+        }
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      function updateAim(clientX) { aimX = clientX - canvas.getBoundingClientRect().left; }
+      canvas.addEventListener("pointermove", (e) => { if (e.buttons || e.pointerType === "mouse") updateAim(e.clientX); });
+      canvas.addEventListener("pointerdown", (e) => { unlockAudio(); updateAim(e.clientX); });
+      canvas.addEventListener("pointerup", (e) => { updateAim(e.clientX); dropBall(); });
+
+      document.getElementById("startPlayBtn").addEventListener("click", () => {
+        unlockAudio();
+        soundWelcome();
+        welcomeOverlay.classList.remove("active");
+        paused = false;
+      });
+
+      document.getElementById("menuBtn").addEventListener("click", () => { paused = true; menuOverlay.classList.add("active"); });
+      document.getElementById("resumeBtn").addEventListener("click", () => { paused = false; menuOverlay.classList.remove("active"); });
+      soundBtn.addEventListener("click", () => { unlockAudio(); toggleMute(); });
+      menuSoundBtn.addEventListener("click", () => { unlockAudio(); toggleMute(); });
+      document.getElementById("restartBtn").addEventListener("click", () => resetGame(false));
+      document.getElementById("menuRestartBtn").addEventListener("click", () => resetGame(false));
+      document.getElementById("winRestartBtn").addEventListener("click", () => resetGame(false));
+      document.getElementById("playAgainBtn").addEventListener("click", () => resetGame(false));
+      document.getElementById("continueBtn").addEventListener("click", () => { paused = false; winOverlay.classList.remove("active"); });
+
+      window.addEventListener("resize", resize);
+      resize();
+      resetGame(true);
+      requestAnimationFrame(loop);
+    }
+
+    if (window.Matter) {
+      startGame();
+    } else {
+      const backup = document.createElement("script");
+      backup.src = "https://unpkg.com/matter-js@0.19.0/build/matter.min.js";
+      backup.onload = startGame;
+      backup.onerror = startGame;
+      document.head.appendChild(backup);
+    }
+  </script>
+</body>
+</html>
